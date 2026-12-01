@@ -4044,7 +4044,7 @@ function myTable(list, sel, showGrp){
     const lnBtn = (f, v, mine) => `<td class="ln"><button class="lnb ${mine ? "mine" : ""}" data-myline="${esc(pk(p))}|${f}" title="눌러서 내 사이트 기준점 넣기">${v == null || isNaN(v) ? "-" : f === "hc" ? sgn(v) : v}<i>✎</i></button></td>`;
     // 배당 칸 = 예측 고르기 버튼. 고른 칸 파랑, 실제(진행 중이면 현재) 결과 칸 초록 테두리, 끝나면 ✅/❌
     const cell = (f, v, ml, a) => { const d = ml != null ? fOdds(ml) : "-", on = bet[f] === v, hit = post && a ? a === v : null;  // 채점은 이 묶음의 예측 기준
-      return `<td class="moc"><button class="ob ${on ? "on" : ""} ${a === v ? "act" : ""}" ${pre ? `data-bet="${esc(pk(p))}|${f}|${v}"` : "disabled"}>${d}${on && post && hit != null ? `<i>${hit ? "✅" : "❌"}</i>` : ""}</button></td>`; };
+      return `<td class="moc"><button class="ob ${on ? "on" : ""} ${a === v ? "act" : ""}" data-bet="${esc(pk(p))}|${f}|${v}">${d}${on && post && hit != null ? `<i>${hit ? "✅" : "❌"}</i>` : ""}</button></td>`; };
     const when = live ? `<span class="live">● ${esc(liveText(m, sp))}</span>` : post ? "종료" : `${md(m.date)} <b>${timeOnly(m.date)}</b>`;
     const sc = pre ? '<span class="vs">vs</span>' : `<b class="msc2 ${live ? "lv" : ""}">${hs} : ${as}</b>${sp !== "soccer" ? `<small class="mtot">합 ${hs + as}</small>` : ""}`;  // 농구·야구: 점수 아래 합산(언오버 볼 때)
     const nm = t => { const n = ko(t.name), q = n.split(" "); return sp === "soccer" ? n : q[q.length - 1]; };
@@ -5108,7 +5108,7 @@ const saveBet = () => { lsSet(BETLOG_KEY, JSON.stringify(BETLOG.slice(-500))); t
 function setBet(sk, field, val){
   const p = PICKS.find(x => pk(x) === sk); if (!p) return;
   const k = p.lg + "|" + p.id;  // 경기 정보·배당·적중 기록은 경기 단위
-  const m = MY.ev[k]; if (m && m.state !== "pre"){ toast("경기가 시작돼 예측을 바꿀 수 없습니다"); return; }
+  // 베팅내역을 경기 뒤에 올릴 수도 있어서, 경기 중·끝난 뒤에도 내 픽을 고르고 바꿀 수 있음 (2026-12-01 소유자 요청 · 랭킹 등록은 시작 전만)
   p.bet = p.bet || {};
   p.bet[field] = p.bet[field] === val ? null : val;
   if (field === "ou") p.bet.line = p.bet.ou ? (p.bet.ouLine ?? Number((MY.odds[k] || {}).overUnder)) : null;
@@ -5179,20 +5179,19 @@ function gradeBets(){
 function betRow(it){
   const p = it.p, m = it.m, k = it.k, sk = it.sk; if (!m) return "";
   const sp = sportOf(p.lg), bet = p.bet || {}, pre = m.state === "pre", post = m.state === "post";
-  if (!pre && !bet.res && !bet.ou) return "";
   const o = MY.odds[k] || {}, ho = o.homeTeamOdds || {}, ao = o.awayTeamOdds || {};
   const nm = t => { const s = ko(t.name).split(" "); return sp === "soccer" ? ko(t.name) : s[s.length - 1]; };
   const hs = Number(m.home.score) || 0, as = Number(m.away.score) || 0;
   const actual = post ? (hs > as ? "home" : hs < as ? "away" : sp === "soccer" ? "draw" : m.home.winner ? "home" : "away") : null;
-  const line = pre ? Number(o.overUnder) : bet.line;
+  const line = bet.ouLine ?? (pre ? Number(o.overUnder) : (bet.line ?? Number(o.overUnder)));
   const ouAct = post && line != null && !isNaN(line) && hs + as !== line ? (hs + as > line ? "over" : "under") : null;
   // 한 칸 = 선택지 이름 + 배당. 고른 칸은 파란색, 끝난 경기는 실제 결과 칸에 테두리 + 내 선택에 ✅/❌
   const cell = (f, v, lab, odd, act) => { const on = bet[f] === v, hit = post && act ? act === v : null;
-    return `<button class="bcell ${on ? "on" : ""} ${act === v ? "act" : ""}" ${pre ? `data-bet="${esc(pk(p))}|${f}|${v}"` : "disabled"}>
+    return `<button class="bcell ${on ? "on" : ""} ${act === v ? "act" : ""}" data-bet="${esc(pk(p))}|${f}|${v}">
       <span class="bn">${esc(lab)}</span>${odd && odd !== "-" ? `<small>${odd}</small>` : ""}${on && post ? `<em>${hit === true ? "✅" : hit === false ? "❌" : ""}</em>` : ""}</button>`; };
   const res = [["home", `${nm(m.home)} 승`, fOdds(ho.moneyLine)], ...(sp === "soccer" ? [["draw", "무승부", fOdds((o.drawOdds || {}).moneyLine)]] : []), ["away", `${nm(m.away)} 승`, fOdds(ao.moneyLine)]];
-  const hasOU = line != null && !isNaN(line) && (pre || bet.ou);
-  return `<div class="betbox"><div class="bh"><b>🎯 내 예측</b><small>${pre ? "시작 전까지 고르기 · 다시 누르면 취소" : m.state === "in" ? "경기 중 · 끝나면 채점" : "결과 · 테두리 = 실제 결과"}</small></div>
+  const hasOU = line != null && !isNaN(line);
+  return `<div class="betbox"><div class="bh"><b>🎯 내 예측</b><small>${pre ? "누르면 고르기 · 다시 누르면 취소" : m.state === "in" ? "경기 중에도 고르기 가능 · 끝나면 채점" : "끝난 뒤에도 고르기 가능 · 테두리 = 실제 결과"}</small></div>
     <div class="bgrid c${res.length}"><span class="bk">승패</span>${res.map(([v, l, od]) => cell("res", v, l, od, actual)).join("")}</div>
     ${hasOU ? `<div class="bgrid c2"><span class="bk">언오버<b>${line}</b></span>${cell("ou", "over", "오버", fOdds(o.overOdds), ouAct)}${cell("ou", "under", "언더", fOdds(o.underOdds), ouAct)}</div>` : ""}</div>`;
 }
