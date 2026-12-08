@@ -1256,10 +1256,10 @@ const LEAGUES = {
   laliga: {name:"라리가", short:"라리가", mark:"LL", color:"#e8452c", sport:"soccer", slug:"esp.1", sched:"week", scope:"all", comp:"Spanish LALIGA", ...ESPN_LG(15)},
   seriea: {name:"세리에 A", short:"세리에 A", mark:"SA", color:"#1b3a8a", sport:"soccer", slug:"ita.1", sched:"week", scope:"all", comp:"Italian Serie A", ...ESPN_LG(12)},
   bundesliga: {name:"분데스리가", short:"분데스리가", mark:"BL", color:"#d20515", sport:"soccer", slug:"ger.1", sched:"week", scope:"all", comp:"German Bundesliga", ...ESPN_LG(10)},
-  ucl: {name:"UEFA 챔피언스리그", short:"챔피언스리그", mark:"UCL", color:"#0a1f6b", sport:"soccer", slug:"uefa.champions", sched:"week", scope:"all", formComp:true, comp:"UEFA Champions League", ...ESPN_LG(2)},
-  acl: {name:"AFC 챔피언스리그 엘리트", short:"AFC 챔스", mark:"ACL", color:"#1b365d", sport:"soccer", slug:"afc.champions", sched:"week", scope:"all", formComp:true, comp:"AFC Champions League Elite", ...ESPN_LG(2200)},
+  ucl: {name:"UEFA 챔피언스리그", short:"챔피언스리그", mark:"UCL", color:"#0a1f6b", sport:"soccer", slug:"uefa.champions", sched:"week", scope:"all", comp:"UEFA Champions League", ...ESPN_LG(2)},
+  acl: {name:"AFC 챔피언스리그 엘리트", short:"AFC 챔스", mark:"ACL", color:"#1b365d", sport:"soccer", slug:"afc.champions", sched:"week", scope:"all", comp:"AFC Champions League Elite", ...ESPN_LG(2200)},
   j1: {name:"J리그 (J1)", short:"J리그", mark:"J1", color:"#c8102e", sport:"soccer", slug:"jpn.1", sched:"week", scope:"all", comp:"Japanese J.League", ...ESPN_LG(2199)},
-  uel: {name:"UEFA 유로파리그", short:"유로파리그", mark:"UEL", color:"#f26b00", sport:"soccer", slug:"uefa.europa", sched:"week", scope:"all", formComp:true, comp:"UEFA Europa League", ...ESPN_LG(2310)},
+  uel: {name:"UEFA 유로파리그", short:"유로파리그", mark:"UEL", color:"#f26b00", sport:"soccer", slug:"uefa.europa", sched:"week", scope:"all", comp:"UEFA Europa League", ...ESPN_LG(2310)},
   ligue1: {name:"리그앙", short:"리그앙", mark:"L1", color:"#0b2a5b", sport:"soccer", slug:"fra.1", sched:"week", scope:"all", comp:"French Ligue 1", ...ESPN_LG(9)},
   mls: {name:"MLS", short:"MLS", mark:"MLS", color:"#00205b", sport:"soccer", slug:"usa.1", sched:"week", scope:"all", comp:"MLS", ...ESPN_LG(19)},
   por: {name:"포르투갈 리그", short:"포르투갈", mark:"POR", color:"#00843d", sport:"soccer", slug:"por.1", sched:"week", scope:"all", comp:"Portuguese Primeira Liga", ...ESPN_LG(14)},
@@ -1825,7 +1825,7 @@ function getTeam(id, lg = S.lg){
 async function loadForms(lg){
   const d = D(lg), ids = d.groups.flatMap(g => g.rows.map(r => r.id)), out = {};
   for (let i = 0; i < ids.length; i += 8)
-    await Promise.all(ids.slice(i, i + 8).map(id => getTeam(id, lg).then(t => { out[id] = (LEAGUES[lg].formComp ? t.past.filter(e => e.competition === LEAGUES[lg].comp) : t.past).slice(0, 5); }).catch(() => { out[id] = []; })));
+    await Promise.all(ids.slice(i, i + 8).map(id => getTeam(id, lg).then(t => { out[id] = (LEAGUES[lg].scope === "all" && LEAGUES[lg].comp ? t.past.filter(e => e.competition === LEAGUES[lg].comp) : t.past).slice(0, 5); }).catch(() => { out[id] = []; })));
   d.forms = out;
   if (S.lg === lg && S.tab === "standings") renderStandings();
   if (S.lg === lg && S.tab === "matches" && LEAGUES[lg].sport === "soccer") renderMatches();  // 라운드 표시 갱신
@@ -2091,7 +2091,7 @@ function renderStandings(){
         </table></div>
       </section>`).join("")}</div>
     <div class="legend">${[...zones].map(([l, c]) => `<span><i style="background:${esc(c)}"></i>${esc(l)}</span>`).join("")}
-      <span>최근 5경기: ${L().formComp ? L().short + " 경기만, " : L().scope === "all" ? "모든 대회 기준, " : ""}왼쪽이 과거 → 오른쪽이 최근 (마우스를 올리면 상세)</span></div>${adSlot("league")}`;
+      <span>최근 5경기: ${L().scope === "all" && L().comp ? L().short + " 경기만, " : ""}왼쪽이 과거 → 오른쪽이 최근 (마우스를 올리면 상세)</span></div>${adSlot("league")}`;
 }
 
 // ================================================================ 토너먼트 대진표
