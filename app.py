@@ -33,6 +33,7 @@ SAFE_QUERY = re.compile(r"^[A-Za-z0-9._=&,-]*$")
 TYPES = {  # 화면 폴더(static)에서 보내 줄 파일 종류
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
     ".webmanifest": "application/manifest+json; charset=utf-8",
     ".png": "image/png",
 }

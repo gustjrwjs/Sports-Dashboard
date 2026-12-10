@@ -4,7 +4,7 @@
 > 마지막 갱신: **2026-11-25**
 
 ## 1. 한 줄 요약
-한국어 스포츠 대시보드 PWA. 화면은 `static/index.html` 한 파일, 데이터는 ESPN 공개 API, 회원·게시판·랭킹은 Supabase.
+한국어 스포츠 대시보드 PWA. 화면은 `static/index.html`(뼈대) + `static/css/style.css` + `static/js/*.js` 16개(기능별, 지도는 CLAUDE.md '구조'), 데이터는 ESPN 공개 API, 회원·게시판·랭킹은 Supabase.
 - 공개 링크: https://gustjrwjs.github.io/Sports-Dashboard/static/
 - 작업 규칙: `CLAUDE.md` (짧음) / 기능별 상세: `docs/FEATURES.md` (필요한 부분만 grep)
 

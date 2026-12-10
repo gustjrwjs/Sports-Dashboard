@@ -112,14 +112,16 @@ Windows에서는 `run.bat`을 더블클릭해도 됩니다. 브라우저가 자�
 
 1. Supabase에 가입하고 새 프로젝트를 만듭니다 (무료 플랜).
 2. 대시보드 **SQL Editor**에 [`supabase_setup.sql`](supabase_setup.sql) 내용을 붙여넣고, 맨 아래 관리자 비밀번호를 바꾼 뒤 **Run**.
-3. **Project Settings → API**에서 Project URL과 `anon` `public` 키를 복사해 `static/index.html`의 `const SB = {url:"", key:""};`에 넣습니다. (anon 키는 브라우저용 공개 키라 넣어도 됩니다. `service_role` 키는 절대 넣지 마세요.)
+3. **Project Settings → API**에서 Project URL과 `anon` `public` 키를 복사해 `static/js/community.js`의 `const SB = {url:"", key:""};`에 넣습니다. (anon 키는 브라우저용 공개 키라 넣어도 됩니다. `service_role` 키는 절대 넣지 마세요.)
 4. 운영자 모드: 커뮤니티 → FAQ 맨 아래 '운영자' → 2번에서 정한 비밀번호.
 
 ## 파일 구성
 
 ```
 app.py             로컬 서버: 화면 제공 + ESPN 요청 전달·캐시 (Python 표준 라이브러리만 사용)
-static/index.html  화면 전체 (HTML/CSS/JS 한 파일). 리그 설정은 맨 아래 스크립트의 LEAGUES에 있음
+static/index.html  화면 뼈대 (HTML)
+static/css/style.css  스타일
+static/js/*.js     기능별 스크립트 (리그 설정은 js/config.js 의 LEAGUES)
 static/manifest.webmanifest, static/sw.js, static/icons/
                    휴대폰 앱 설치(PWA)용 설정·서비스 워커·아이콘
 supabase_setup.sql 커뮤니티 게시판용 Supabase 데이터베이스 설정 (테이블·보안 규칙·함수·사진 저장소)

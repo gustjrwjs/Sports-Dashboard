@@ -31,7 +31,7 @@
 1. **작업 시작 전에 GitHub의 최신 파일로 로컬을 맞춥니다.** 다른 컴퓨터에서 고친 내용이 있을 수 있습니다.
    - Git이 없으면 PowerShell로 받습니다. 예:
      `Invoke-WebRequest https://raw.githubusercontent.com/gustjrwjs/Sports-Dashboard/main/static/index.html -OutFile static/index.html`
-     (README.md, LICENSE, app.py, supabase_setup.sql, CLAUDE.md, static/manifest.webmanifest, static/sw.js, static/icons/*.png 도 같은 방식)
+     (README.md, LICENSE, app.py, supabase_setup.sql, CLAUDE.md, static/manifest.webmanifest, static/sw.js, static/css/style.css, static/js/*.js, static/icons/*.png 도 같은 방식)
    - 로컬 파일이 GitHub보다 새로운 경우(아직 안 올린 수정)엔 덮어쓰기 전에 소유자에게 확인합니다.
 2. **수정하면 묻지 말고 GitHub에도 바로 올립니다.** 그 뒤 공개 링크에서 반영됐는지 확인합니다(배포에 30~60초).
 3. **업데이트가 끝나면 항상 마지막에 공개 링크를 줍니다.**
@@ -43,7 +43,7 @@
 
 - 저장소는 **비공개(Private)** 로 전환 예정(소유자가 GitHub Settings에서 직접). 비공개가 되면 GitHub Pages(무료)는 꺼짐.
 - 배포는 **Cloudflare Pages**(무료, 비공개 저장소 연결 가능): Build command `npm run build`, Output `dist`, main에 push하면 자동 배포.
-- `build.mjs`: `static/` → `dist/`, 스크립트 난독화(javascript-obfuscator 5.8.1, renameGlobals:false), CSS 압축, 주석 제거, `MODE="direct"`(배포 사이트엔 /espn 중계 없음), `_headers`(index·sw no-cache). **원본은 `static/`만 고침**, `dist/`는 커밋하지 않음.
+- `build.mjs`: `static/` → `dist/`, `js/*.js` 파일별 난독화(javascript-obfuscator 5.8.1, renameGlobals:false), CSS 압축, 주석 제거, `MODE="direct"`(배포 사이트엔 /espn 중계 없음), `_headers`(index·sw no-cache). **원본은 `static/`만 고침**, `dist/`는 커밋하지 않음.
 - 주소가 바뀌면 기기마다 로컬 저장(My·응원팀)이 새로 시작됨 → 기기 연동 코드로 옮기면 됨. 새 주소가 정해지면 이 파일·README·LICENSE의 공개 링크를 바꿀 것.
 - 비공개 전환 뒤엔 `raw.githubusercontent.com` PowerShell 다운로드가 안 됨 → Git(또는 GitHub Desktop)으로 `git pull`.
 
@@ -51,15 +51,24 @@
 
 소유자의 Chrome(GitHub 로그인됨) + Claude in Chrome 확장으로 올립니다.
 - 루트 파일: `https://github.com/gustjrwjs/Sports-Dashboard/upload/main` → "Choose your files" 입력에 file_upload → **Commit directly to the main branch** → 요약 입력 → Commit changes
-- `static/` 파일: `.../upload/main/static`, 아이콘: `.../upload/main/static/icons` (폴더별로 따로 올려야 함)
+- `static/` 파일: `.../upload/main/static`, 스크립트: `.../upload/main/static/js`, 스타일: `.../upload/main/static/css`, 아이콘: `.../upload/main/static/icons` (폴더별로 따로 올려야 함)
 - Git이 설치된 컴퓨터라면 `git pull` → 수정 → `git commit` → `git push` 로 해도 됩니다.
 
 ## 구조
 
-- `static/index.html` — 화면 전체(HTML/CSS/JS 한 파일). 리그 설정은 스크립트의 `LEAGUES`, `SPORT_GROUPS`.
-- `static/manifest.webmanifest`, `static/sw.js`, `static/icons/` — 휴대폰 앱 설치(PWA). 캐시 이름(`shell-vN`)은 아이콘·셸 파일이 바뀔 때만 올림.
+- **화면 파일은 기능별로 나뉘어 있음 (2026-12-10).** 고칠 기능의 파일만 열면 됨. 파일들은 아래 순서로 차례대로 읽히고 전역 이름을 같이 씀(모듈 아님) → **불러올 때 바로 실행되는 코드는 앞 파일에 있는 것만 쓸 것**(함수 안에서 부르는 건 상관없음).
+  - `static/index.html` — HTML 뼈대만(헤더·메뉴·모달 자리) + 카톡 바깥 브라우저 열기 작은 스크립트.
+  - `static/css/style.css` — 모든 스타일(다크 모드 `:root` 변수 포함).
+  - `static/js/` (읽는 순서대로):
+    `config.js` 리그 설정(`LEAGUES`·`SPORT_GROUPS`) → `names.js` 한국어 이름·발음 → `core.js` 공통 도우미·ESPN 받기(`espn()`·`MODE`)·리그 상태·광고·팀 일정·`loadForms` →
+    `league.js` 순위표·일정·토너먼트·떠 있는 버튼 → `modal.js` 팝업·팀 정보·배당 → `lineup.js` 선수 사진·라인업·부상 기사·농구·야구 → `live.js` LIVE 탭 →
+    `my.js` My 경기 → `community.js` 커뮤니티(`const SB` Supabase 주소) → `account.js` 기기 연동·회원 → `relay.js` FIFA 랭킹·문자중계·경기 기록 → `fav.js` 응원팀·알림 →
+    `predict.js` 빅매치·예측·랭킹 → `home.js` 홈·검색·캡처 담기 → `pip.js` 미니 라이브 → `main.js` 로딩·시작·앱 설치.
+  - 함수가 어느 파일에 있는지 모르면: `grep -n "function 이름" static/js/*.js`
+  - **js/css를 고치면 올리기 전에 `python tools/stamp.py`** 실행 → index.html의 `?v=` 번호가 바뀌어 휴대폰이 예전 파일과 섞어 쓰지 않음. 새 js 파일을 만들면 index.html에 `<script src>` 줄 추가(순서 주의).
+- `static/manifest.webmanifest`, `static/sw.js`, `static/icons/` — 휴대폰 앱 설치(PWA). 캐시 이름(`shell-vN`)은 아이콘·셸 구조가 바뀔 때만 올림(현재 v4). js/css는 `?v=` 없이 주소만으로 저장해 두었다가 인터넷이 안 될 때 씀.
 - `app.py` — 로컬 테스트 서버(표준 라이브러리). `python app.py --no-browser` (PORT 환경변수, 기본 8765). `/espn/...` 를 ESPN API로 중계.
-- `supabase_setup.sql` — 커뮤니티 게시판 DB 설정. Supabase 프로젝트 URL·publishable 키는 `index.html`의 `const SB`.
+- `supabase_setup.sql` — 커뮤니티 게시판 DB 설정. Supabase 프로젝트 URL·publishable 키는 `static/js/community.js`의 `const SB`.
   - service_role 키나 운영자 비밀번호는 절대 요구·저장하지 않습니다. DB 변경은 소유자가 Supabase SQL Editor에서 실행.
 
 ## 데이터
