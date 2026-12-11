@@ -371,7 +371,7 @@ function miniRow({lg, m}, opt = {}){
   const cd = m.state === "pre" ? countdown(m.date) : "";
   const top = live || post ? `<b class="msc">${m.home.score ?? 0} : ${m.away.score ?? 0}</b>` : `<b class="mtime">${opt.today ? "" : md(m.date) + " "}${timeOnly(m.date)}</b>`;
   const st = live ? `<small class="mst live">● ${esc(liveText(m, sportOf(lg)))}${tot}</small>` : post ? `<small class="mst">종료${tot}</small>` : `<small class="mst ${cd ? "cd" : ""}">${cd || "예정"}</small>`;
-  const pk = opt.pk, pkMid = pk ? [pk.draw ? "무 픽" : "", pk.over ? "오버 픽" : "", pk.under ? "언더 픽" : "", pk.hcl || ""].filter(Boolean) : [];
+  const pk = opt.pk, pkMid = pk ? [pk.draw ? "무 픽" : "", pk.over ? (pk.over === true ? "오버 픽" : pk.over) : "", pk.under ? (pk.under === true ? "언더 픽" : pk.under) : "", pk.hcl || ""].filter(Boolean) : [];
   const mid = `<span class="mmid">${pkMid.length ? `<span class="pkm">${pkMid.map(t => `<em class="pkb">${t}</em>`).join("")}</span>` : ""}${top}${st}</span>`;
   const hb = pk && pk.home ? '<em class="pkb">픽</em>' : "", ab = pk && pk.away ? '<em class="pkb">픽</em>' : "";
   if (opt.compact) return `<div class="mrow cp ${live ? "is-live" : ""} ${opt.flash ? "flash" : ""}" data-open="${lg}|${m.id}">
