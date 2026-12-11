@@ -340,9 +340,9 @@ function loadIndex(force){
   const one = async ([lg, Lg]) => {
     const base = `site/v2/sports/${Lg.sport}/${Lg.slug}/scoreboard`;
     const paths = [base, `${base}?dates=${ymd(now)}`, ...months.map(m => `${base}?dates=${m}&limit=500`)];
-    // 요청 줄이기(ESPN이 너무 많은 요청에 접속을 막음): 지금 경기 중이거나 2시간 안에 시작/4시간 안에 시작한 리그만 30초, 나머지 15분, 한 달 일정 1시간
+    // 요청 줄이기(ESPN이 너무 많은 요청에 접속을 막음): 지금 경기 중이거나 2시간 안에 시작/4시간 안에 시작한 리그만 30초, 나머지 15분, 한 달 일정 1시간 (PiP 켜져 있으면 20초)
     const hot = IDX.list.some(x => x.lg === lg && (x.m.state === "in" || (x.m.state === "pre" && Math.abs(new Date(x.m.date) - now) < 2 * 36e5) || (x.m.state === "post" && now - new Date(x.m.date) < 4 * 36e5 && now - new Date(x.m.date) > 0 && false)));
-    const ttl = i => i === 0 ? (hot || !IDX.list.length ? 30 : 900) : i === 1 ? (hot ? 120 : 900) : 3600;
+    const ttl = i => i === 0 ? (hot || !IDX.list.length ? (typeof PIP !== "undefined" && PIP.on ? 20 : 30) : 900) : i === 1 ? (hot ? 120 : 900) : 3600;
     const lists = await Promise.all(paths.map((p, i) => espn(p, ttl(i)).then(j => j.events || []).catch(() => [])));
     const by = new Map();
     for (const e of lists.flat()) if (!by.has(String(e.id))) by.set(String(e.id), e);  // 앞쪽(오늘·실시간)이 우선

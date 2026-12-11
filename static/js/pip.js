@@ -107,7 +107,7 @@ function pipHtml(){
     if (soon.length) body += `<h4>곧 시작 (3시간 안)</h4>` + rows(soon.slice(0, 8));
   }
   return `<div class="pipw"><div class="piph"><b>📺 SPORTS LIVE!</b><button data-pipv="all" class="${PIP.view === "all" ? "on" : ""}">● 진행 중 ${live.length}</button><button data-pipv="my" class="${PIP.view === "my" ? "on" : ""}">★ My</button>${window.PIPW ? "" : '<button data-pipx title="닫기">✕</button>'}</div>
-    <div class="pipb">${body}</div><div class="pipf">30초마다 자동 업데이트 · ${new Date().toLocaleTimeString("ko-KR", {hour:"2-digit", minute:"2-digit", second:"2-digit"})}</div></div>`;
+    <div class="pipb">${body}</div><div class="pipf">20초마다 자동 업데이트 · ${new Date().toLocaleTimeString("ko-KR", {hour:"2-digit", minute:"2-digit", second:"2-digit"})}</div></div>`;
 }
 function pipRender(){
   const root = window.PIPW ? PIPW.document.getElementById("piproot") : PIP.el;
@@ -121,7 +121,7 @@ async function pipTick(){
   if (!PIP.on) return;
   try { await loadIndex(true); } catch {}
   pipRender();
-  PIP.timer = setTimeout(pipTick, 30000);
+  PIP.timer = setTimeout(pipTick, 20000);
 }
 function pipClick(e){
   const v = e.target.closest("[data-pipv]");
