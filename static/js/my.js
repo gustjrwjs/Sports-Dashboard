@@ -260,10 +260,12 @@ function myTable(list, sel, showGrp){
     const hasHc = hcl != null && !isNaN(hcl), adj = hs + hcl - as;
     const hcAct = (post || live) && hasHc ? (adj > 0 ? "home" : adj < 0 ? "away" : "draw") : null;  // 0 = 핸무(프로토: 핸디 무승부)
     const hcDraw = hasHc && Number.isInteger(hcl);  // 핸무는 정수 기준(예: -1.0)일 때만 나올 수 있음
-    const lnBtn = (f, v, mine) => `<td class="ln"><button class="lnb ${mine ? "mine" : ""}" data-myline="${esc(pk(p))}|${f}" title="눌러서 내 사이트 기준점 넣기">${v == null || isNaN(v) ? "-" : f === "hc" ? sgn(v) : v}<i>✎</i></button></td>`;
+    const lnBtn = (f, v, mine) => `<td class="ln"><button class="lnb ${mine ? "mine" : ""}" data-myline="${esc(pk(p))}|${f}" title="${f === "hc" ? "눌러서 내 사이트 핸디 기준·배당 넣기" : "눌러서 내 사이트 기준점 넣기"}">${v == null || isNaN(v) ? "-" : f === "hc" ? sgn(v) : v}<i>✎</i></button></td>`;
     // 배당 칸 = 예측 고르기 버튼. 고른 칸 파랑, 실제(진행 중이면 현재) 결과 칸 초록 테두리, 끝나면 ✅/❌
-    const cell = (f, v, ml, a, lab) => { const d = lab || (ml != null ? fOdds(ml) : "-"), on = bet[f] === v, hit = post && a ? a === v : null;  // 채점은 이 묶음의 예측 기준
-      return `<td class="moc"><button class="ob ${on ? "on" : ""} ${a === v ? "act" : ""}" data-bet="${esc(pk(p))}|${f}|${v}">${d}${on && post && hit != null ? `<i>${hit ? "✅" : "❌"}</i>` : ""}</button></td>`; };
+    const cell = (f, v, ml, a, lab, td = "") => { const d = lab || (ml != null ? fOdds(ml) : "-"), on = bet[f] === v, hit = post && a ? a === v : null;  // 채점은 이 묶음의 예측 기준
+      return `<td class="moc"${td}><button class="ob ${on ? "on" : ""} ${a === v ? "act" : ""}" data-bet="${esc(pk(p))}|${f}|${v}">${d}${on && post && hit != null ? `<i>${hit ? "✅" : "❌"}</i>` : ""}</button></td>`; };
+    // 핸디 배당: 내가 넣은 값(✎) → ESPN 값 · 핸무는 ESPN에 없어서 안 넣으면 "-"
+    const ho2 = bet.hcOdds || {}, hcCell = v => cell("hc", v, v === "home" ? ho.spreadOdds : v === "away" ? ao.spreadOdds : null, hcAct, ho2[v] != null ? Number(ho2[v]).toFixed(2) : v === "draw" ? "-" : "", ` data-hcc="${v}"`);
     const when = live ? `<span class="live">● ${esc(liveText(m, sp))}</span>` : post ? "종료" : `${md(m.date)} <b>${timeOnly(m.date)}</b>`;
     const sc = pre ? '<span class="vs">vs</span>' : `<b class="msc2 ${live ? "lv" : ""}">${hs} : ${as}</b>${sp !== "soccer" ? `<small class="mtot">합 ${hs + as}</small>` : ""}`;  // 농구·야구: 점수 아래 합산(언오버 볼 때)
     const nm = t => { const n = ko(t.name), q = n.split(" "); return sp === "soccer" ? n : q[q.length - 1]; };
@@ -277,7 +279,7 @@ function myTable(list, sel, showGrp){
         if (pre){ const cd = countdown(m.date); return cd ? `<span class="cdx">⏰ ${cd}</span>` : ""; } return ""; })()}</td>
       ${cell("res", "home", ho.moneyLine, act)}${sp === "soccer" ? cell("res", "draw", (o.drawOdds || {}).moneyLine, act) : '<td class="moc"><span class="na">-</span></td>'}${cell("res", "away", ao.moneyLine, act)}
       ${lnBtn("ou", line, bet.ouLine != null)}${hasLine ? cell("ou", "over", o.overOdds, ouAct) + cell("ou", "under", o.underOdds, ouAct) : '<td class="moc"><span class="na">-</span></td><td class="moc"><span class="na">-</span></td>'}
-      ${lnBtn("hc", hcl, bet.hcLine != null)}${hasHc ? cell("hc", "home", ho.spreadOdds, hcAct) + (hcDraw ? cell("hc", "draw", null, hcAct, "핸무") : '<td class="moc"><span class="na" title="기준이 .5면 핸무가 없음">-</span></td>') + cell("hc", "away", ao.spreadOdds, hcAct) : '<td class="moc"><span class="na">-</span></td><td class="moc"><span class="na">-</span></td><td class="moc"><span class="na">-</span></td>'}</tr>`;
+      ${lnBtn("hc", hcl, bet.hcLine != null)}${hasHc ? hcCell("home", ho.spreadOdds) + (hcDraw ? hcCell("draw", null) : '<td class="moc" data-hcc="draw"><span class="na" title="기준이 .5면 핸무가 없음">-</span></td>') + hcCell("away", ao.spreadOdds) : '<td class="moc"><span class="na">-</span></td><td class="moc"><span class="na">-</span></td><td class="moc"><span class="na">-</span></td>'}</tr>`;
   };
   // 머리줄 2단: 위 = 묶음 이름(승무패·언오버·핸디), 아래 = 칸 이름
   const rs = 'rowspan="2"';
