@@ -222,8 +222,44 @@ function slipLines(text, normLine, x){
     const ai = t.search(new RegExp(ko(x.m.away.name).slice(0, 2))), hi2 = t.indexOf(h[0]);
     if (h[0].startsWith("(") && ai >= 0 && hi2 > ai && hi2 - ai < 14) v = -v;
     if (isFinite(v) && Math.abs(v) < 60) out.hcLine = v; }
+  // 고른 픽: 핸승·핸무·핸패 / 승·무·패(무승부·원정승) / 오버·언더(위에서 읽음)
+  const t2 = t.replace(/승\s*무\s*패|승\s*[\/·]\s*패|언더\s*오버|언오버|오버\s*\/\s*언더/g, " ");
+  const PK = {승:"home", 무:"draw", 패:"away", 무승부:"draw"};
+  // 선택지가 하나만 보일 때만 픽으로 봄 (승 2.05 무 3.40 패 3.30 처럼 다 적혀 있으면 배당만 읽음)
+  const one = arr => { const u = [...new Set(arr)]; return u.length === 1 ? u[0] : null; };
+  const hp = one([...t2.matchAll(/핸\s*(승|무|패)/g)].map(q => PK[q[1]]));
+  if (hp) out.hc = hp;
+  else { const rp = one([...t2.matchAll(/(?:^|[\s\[(:|·\/])(?:홈\s*)?(무승부|승|무|패)(?=$|[\s\])|·@x×\/\d])/g)].map(q => PK[q[1]]));
+    if (rp){ if (h || /핸디/.test(t)) out.hc = rp; else out.res = rp; }
+    else if (/원정\s*승/.test(t2)) out.res = "away"; }
+  // 배당: 소수 둘째 자리 숫자(1.01~99.99) · 기준점 숫자는 뺌
+  const odds = [...t.matchAll(/(?<![\d.+\-−])(\d{1,2}\.\d{2})(?!\d)/g)].map(q => parseFloat(q[1])).filter(n => n > 1 && n < 100 && n !== out.ouLine && n !== Math.abs(out.hcLine ?? -999));
+  const kind = out.hc ? "hc" : out.ou ? "ou" : out.res ? "res" : out.hcLine != null ? "hc" : out.ouLine != null ? "ou" : "res";
+  const pick = out[kind], soccer = sportOf(x.lg) === "soccer";
+  let g = null;
+  if (odds.length === 3 && kind !== "ou") g = {home:odds[0], draw:odds[1], away:odds[2]};
+  else if (odds.length === 2) g = kind === "ou" ? {over:odds[0], under:odds[1]} : !soccer && kind === "res" ? {home:odds[0], away:odds[1]} : pick ? {[pick]:odds[0]} : null;
+  else if (odds.length >= 1 && pick) g = {[pick]:odds[0]};
+  if (g) out.odds = {[kind]:g};
   return out;
 }
+// 캡처에서 읽은 기준·픽·배당을 담은 경기에 미리 적용
+function applySlip(p, x){
+  if (x.ouLine == null && x.hcLine == null && !x.res && !x.ou && !x.hc && !x.odds) return;
+  p.bet = p.bet || {}; const o = MY.odds[p.lg + "|" + p.id] || {}, n = v => v != null && isFinite(+v) ? +v : null;
+  if (x.ouLine != null) p.bet.ouLine = x.ouLine; if (x.hcLine != null) p.bet.hcLine = x.hcLine;
+  for (const [f, g] of Object.entries(x.odds || {})) for (const [v, val] of Object.entries(g)) setMyOdds(p, f, v, val);
+  if (x.res) p.bet.res = x.res;
+  if (x.ou){ p.bet.ou = x.ou; p.bet.line = p.bet.ouLine ?? n(o.overUnder); }
+  if (x.hc){ p.bet.hc = x.hc; p.bet.hcl = p.bet.hcLine ?? n(o.spread); }
+  savePicks();
+  if (x.res || x.ou || x.hc){ betLogSync(p); if (x.res) try { predPush(p, true); } catch {} }
+}
+const slipDesc = x => { const P = {home:"승", draw:"무", away:"패"}, HP = {home:"핸승", draw:"핸무", away:"핸패"}, OU = {over:"오버", under:"언더"};
+  const od = (f, v) => x.odds?.[f]?.[v] != null ? ` @${x.odds[f][v].toFixed(2)}` : "";
+  return [x.res ? `승무패 ${P[x.res]}${od("res", x.res)}` : "", x.ouLine != null || x.ou ? `언오버 ${x.ouLine ?? ""}${x.ou ? ` ${OU[x.ou]}${od("ou", x.ou)}` : ""}` : "",
+    x.hcLine != null || x.hc ? `핸디 홈 ${x.hcLine != null ? sgn(x.hcLine) : ""}${x.hc ? ` ${HP[x.hc]}${od("hc", x.hc)}` : ""}` : "",
+    x.odds && !Object.entries(x.odds).some(([f]) => x[f]) ? "배당 " + Object.values(x.odds).flatMap(g => Object.values(g)).map(v => v.toFixed(2)).join(" / ") : ""].filter(Boolean).join(" · ").replace(/\s+/g, " "); };
 function slipMatch(text){
   const from = Date.now() - 2 * 864e5, until = Date.now() + 10 * 864e5;
   // 한 줄(+다음 줄) 안에 두 팀이 같이 나와야 한 경기로 봄 → 다른 줄의 팀끼리 잘못 엮이지 않음
@@ -304,8 +340,8 @@ async function importSlips(files){
     }
     S.ocrFound = []; S.ocrUrls = per.map(x => x.url);
     const row = (x, on) => { const idx = S.ocrFound.push(x) - 1, had = isPicked(x.lg, x.m.id);
-      const ln = [x.ouLine != null ? `언오버 ${x.ouLine}${x.ou ? ` (${x.ou === "over" ? "오버" : "언더"})` : ""}` : "", x.hcLine != null ? `핸디 홈 ${sgn(x.hcLine)}` : ""].filter(Boolean).join(" · ");
-      return `<label class="ocr-it"><input type="checkbox" data-oi="${idx}" data-of="${x.fi}" ${on ? "checked" : ""}>${miniRow(x, {noPick:true})}${ln ? `<small class="ocrln">📏 캡처에서 읽은 기준: ${esc(ln)} · 담으면 미리 적용</small>` : ""}${had ? '<small class="muted">다른 묶음에도 있음</small>' : ""}</label>`; };
+      const ln = slipDesc(x);
+      return `<label class="ocr-it"><input type="checkbox" data-oi="${idx}" data-of="${x.fi}" ${on ? "checked" : ""}>${miniRow(x, {noPick:true})}${ln ? `<small class="ocrln">📏 캡처에서 읽음: ${esc(ln)} · 담으면 자동 적용 (나중에 ✎로 수정)</small>` : ""}${had ? '<small class="muted">다른 묶음에도 있음</small>' : ""}</label>`; };
     const total = per.reduce((a, x) => a + x.strong.length, 0), multi = per.length > 1;
     st(total ? `<b>${total}경기</b>를 찾았습니다.${multi ? ` 캡처 ${per.length}장 → 캡처마다 새 묶음으로 담깁니다.` : ""} 확인하고 담기를 누르세요.` : "두 팀이 모두 맞는 경기를 찾지 못했습니다. 아래 후보에서 골라 주세요.");
     const nextG = freeGrps(per.length);
@@ -441,10 +477,7 @@ document.addEventListener("click", e => {
       const g = sep ? newGrp() : addGrp(); let k = 0;
       for (const x of list) if (addPickFrom(x.lg, x.m, g)){ n++; k++;
         const p = PICKS.find(q => q.lg === x.lg && q.id === x.m.id && q.grp === g);
-        if (p && (x.ouLine != null || x.hcLine != null)){ p.bet = p.bet || {};
-          if (x.ouLine != null) p.bet.ouLine = x.ouLine; if (x.hcLine != null) p.bet.hcLine = x.hcLine;
-          if (x.ou && new Date(x.m.date) > Date.now()){ p.bet.ou = x.ou; p.bet.line = x.ouLine ?? null; betLogSync(p); }
-          savePicks(); } }
+        if (p) applySlip(p, x); }
       if (sep){ if (k) made.push(g); else { MYGRPS = MYGRPS.filter(y => y !== g); saveGrps(); } }
     }
     (S.ocrUrls || []).forEach(u => URL.revokeObjectURL(u)); S.ocrUrls = [];

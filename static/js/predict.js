@@ -75,7 +75,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-myline]"); if (!b) return;
   e.preventDefault(); e.stopPropagation();
   const [lg, id, grp, f] = b.dataset.myline.split("|"), p = PICKS.find(x => x.lg === lg && x.id === id && String(x.grp) === grp); if (!p) return;
-  if (f === "hc") return hcEdit(b, p);
+  if (f === "hc" || f === "res" || f === "ou") return grpEdit(b, p, f);
   const cur = f === "ou" ? p.bet?.ouLine : p.bet?.hcLine, shown = b.firstChild?.textContent?.trim();
   const inp = document.createElement("input");
   inp.className = "lninp"; inp.inputMode = "decimal"; inp.enterKeyHint = "done"; inp.autocomplete = "off";
@@ -92,31 +92,41 @@ document.addEventListener("click", e => {
   inp.addEventListener("blur", () => finish(true));
   ["click", "mousedown", "pointerdown"].forEach(t => inp.addEventListener(t, ev => ev.stopPropagation()));
 }, true);
-// ✎ 핸디: 기준 칸을 누르면 같은 줄의 기준·홈·무·원정 배당이 한꺼번에 입력칸으로 바뀜 (Tab으로 이동 · Enter·밖 누르기 = 저장 · Esc = 취소 · 비우면 ESPN)
-function hcEdit(b, p){
+// 내가 넣은 배당 (✎ 또는 캡처) {res:{home,draw,away}, ou:{over,under}, hc:{home,draw,away}} · 예전 hcOdds도 읽음
+function myOdds(bet){ const o = (bet && bet.odds) || {}; return {res:o.res || {}, ou:o.ou || {}, hc:o.hc || (bet && bet.hcOdds) || {}}; }
+function setMyOdds(p, f, v, n){
+  p.bet = p.bet || {}; const all = {...myOdds(p.bet)}; delete p.bet.hcOdds;
+  const g = {...all[f]}; if (n != null && isFinite(n) && n > 1) g[v] = Math.round(n * 100) / 100; else delete g[v]; all[f] = g;
+  for (const k of Object.keys(all)) if (!Object.keys(all[k]).length) delete all[k];
+  if (Object.keys(all).length) p.bet.odds = all; else delete p.bet.odds;
+}
+// ✎ 기준 칸(승무패는 ✎ 칸)을 누르면 같은 줄의 그 묶음 기준·배당이 한꺼번에 입력칸으로 바뀜 (Tab 이동 · Enter·밖 누르기 = 저장 · Esc = 취소 · 비우면 ESPN)
+function grpEdit(b, p, f){
   const tr = b.closest("tr"); if (!tr) return;
   const num = s => { const n = parseFloat(String(s ?? "").trim().replace(",", ".").replace("−", "-")); return isFinite(n) ? n : null; };
   const mk = (val, ph, title) => { const i = document.createElement("input"); i.className = "lninp hcinp"; i.inputMode = "decimal"; i.enterKeyHint = "done"; i.autocomplete = "off"; i.value = val; i.placeholder = ph; i.title = title; return i; };
-  const shownLine = (b.firstChild?.textContent || "").trim().replace(/^\+/, "");
-  const lineIn = mk(p.bet?.hcLine ?? (shownLine === "-" ? "" : shownLine), "홈 -1", "핸디 기준, 홈팀 기준 (비우면 ESPN)");
-  const fields = [["line", lineIn, lineIn.value]];
-  b.replaceWith(lineIn);
-  for (const v of ["home", "draw", "away"]){
-    const td = tr.querySelector(`td[data-hcc="${v}"]`); if (!td) continue;
-    const shown = (td.querySelector(".ob")?.firstChild?.textContent || "").trim();
-    const i = mk(p.bet?.hcOdds?.[v] ?? (shown === "-" ? "" : shown), v === "draw" ? "핸무" : "배당", (v === "home" ? "홈" : v === "draw" ? "핸무" : "원정") + " 배당 (비우면 ESPN)");
+  const fields = [];
+  let lineIn = null;
+  if (f !== "res"){
+    const shownLine = (b.firstChild?.textContent || "").trim().replace(/^\+/, "");
+    lineIn = mk((f === "ou" ? p.bet?.ouLine : p.bet?.hcLine) ?? (shownLine === "-" ? "" : shownLine), f === "ou" ? "예 2.5" : "홈 -1", f === "ou" ? "언오버 기준 (비우면 ESPN)" : "핸디 기준, 홈팀 기준 (비우면 ESPN)");
+    fields.push(["line", lineIn, lineIn.value]); b.replaceWith(lineIn);
+  } else b.style.visibility = "hidden";
+  const NM = {home:f === "hc" ? "핸승" : "승", draw:f === "hc" ? "핸무" : "무", away:f === "hc" ? "핸패" : "패", over:"오버", under:"언더"};
+  const uo = myOdds(p.bet)[f];
+  for (const td of tr.querySelectorAll(`td[data-oc^="${f}:"]`)){
+    const v = td.dataset.oc.split(":")[1], shown = (td.querySelector(".ob")?.firstChild?.textContent || "").trim();
+    const i = mk(uo[v] ?? (shown === "-" ? "" : shown), NM[v], NM[v] + " 배당 (비우면 ESPN)");
     td.replaceChildren(i); fields.push([v, i, i.value]);
   }
-  lineIn.focus(); lineIn.select();
+  if (!fields.length) return;
+  fields[0][1].focus(); fields[0][1].select();
   let done = false;
   const finish = save => { if (done) return; done = true;
     if (save && fields.some(([, i, v0]) => i.value.trim() !== v0)){
-      p.bet = p.bet || {};
-      const odds = {...(p.bet.hcOdds || {})};
-      for (const [k, i, v0] of fields.slice(1)){ if (i.value.trim() === v0) continue; const n = num(i.value); if (n != null && n > 1) odds[k] = n; else delete odds[k]; }
-      if (Object.keys(odds).length) p.bet.hcOdds = odds; else delete p.bet.hcOdds;
-      if (lineIn.value.trim() !== fields[0][2]) applyMyLine(p, "hc", lineIn.value); else { savePicks(); }
-      toast("핸디 기준·배당을 저장했습니다");
+      for (const [k, i, v0] of fields){ if (k === "line" || i.value.trim() === v0) continue; setMyOdds(p, f, k, num(i.value)); }
+      if (lineIn && lineIn.value.trim() !== fields[0][2]) applyMyLine(p, f, lineIn.value); else savePicks();
+      toast(`${f === "res" ? "승무패 배당" : f === "ou" ? "언오버 기준·배당" : "핸디 기준·배당"}을 저장했습니다`);
     }
     if (fields.some(([, i]) => document.activeElement === i)) document.activeElement.blur();
     renderMy(true); };
@@ -135,6 +145,10 @@ function gradeBets(){
     if (!m || m.state !== "post") continue;
     const hs = Number(m.home.score) || 0, as = Number(m.away.score) || 0;
     let w = hs > as ? "home" : hs < as ? "away" : "draw";
+    // 캡처로 담아 기준을 못 읽었으면 ESPN 기준으로 채점
+    const oo = MY.odds[b.k] || {};
+    if (b.ou && (b.line == null || isNaN(b.line)) && oo.overUnder != null && isFinite(+oo.overUnder)) b.line = +oo.overUnder;
+    if (b.hc && (b.hcl == null || isNaN(b.hcl)) && oo.spread != null && isFinite(+oo.spread)) b.hcl = +oo.spread;
     if (w === "draw" && sportOf(lg) !== "soccer") w = m.home.winner ? "home" : m.away.winner ? "away" : "draw";
     if (b.res) b.rHit = b.res === w;
     if (b.ou && b.line != null && !isNaN(b.line)){ const t = hs + as; b.oHit = t === b.line ? null : (b.ou === "over") === (t > b.line); if (b.oHit === null) b.ou = null; }
