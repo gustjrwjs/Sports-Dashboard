@@ -104,7 +104,7 @@ function gradeBets(){
     if (b.res) b.rHit = b.res === w;
     if (b.ou && b.line != null && !isNaN(b.line)){ const t = hs + as; b.oHit = t === b.line ? null : (b.ou === "over") === (t > b.line); if (b.oHit === null) b.ou = null; }
     if (!b.res) b.rHit = null;
-    if (b.hc && b.hcl != null && !isNaN(b.hcl)){ const adj = hs + Number(b.hcl) - as; b.hHit = adj === 0 ? null : (b.hc === "home") === (adj > 0); }  // 0 = 적특
+    if (b.hc && b.hcl != null && !isNaN(b.hcl)){ const adj = hs + Number(b.hcl) - as; b.hHit = b.hc === "draw" ? adj === 0 : adj !== 0 && (b.hc === "home") === (adj > 0); }  // 0 = 핸무(프로토: 홈·원정 픽은 미적중)
     b.done = true; ch = true;
   }
   if (ch) saveBet();

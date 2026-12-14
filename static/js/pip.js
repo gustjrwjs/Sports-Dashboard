@@ -90,7 +90,7 @@ function pipPk(x){
   const ps = PICKS.filter(p => p.lg === x.lg && p.id === x.m.id && p.bet); if (!ps.length) return null;
   const o = {}; ps.forEach(p => { if (p.bet.res) o[p.bet.res] = true;
     if (p.bet.ou){ const l = Number(p.bet.ouLine ?? p.bet.line ?? (MY.odds[p.lg + "|" + p.id] || {}).overUnder); o[p.bet.ou] = `${p.bet.ou === "over" ? "오버" : "언더"}${isFinite(l) && l > 0 ? " " + l : ""} 픽`; }
-    if (p.bet.hc){ const l = p.bet.hcl ?? p.bet.hcLine; o.hcl = `핸디 ${p.bet.hc === "home" ? "홈" : "원정"} ${l == null || isNaN(l) ? "" : sgn(p.bet.hc === "home" ? l : -l)} 픽`; } });
+    if (p.bet.hc){ const l = p.bet.hcl ?? p.bet.hcLine; o.hcl = p.bet.hc === "draw" ? `핸무${l == null || isNaN(l) ? "" : " " + sgn(l)} 픽` : `핸디 ${p.bet.hc === "home" ? "홈" : "원정"} ${l == null || isNaN(l) ? "" : sgn(p.bet.hc === "home" ? l : -l)} 픽`; } });
   return Object.keys(o).length ? o : null;
 }
 function pipHtml(){
