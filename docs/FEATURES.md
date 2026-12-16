@@ -116,4 +116,5 @@
 - 핸무(프로토 핸디 무승부): My 표 핸디에 `hc:"draw"` 칸(정수 기준일 때만, 배당 없으면 "-"). 채점 `adj===0` → 핸무 적중, 홈·원정 픽은 미적중. PiP "핸무 -1 픽".
 - 배당·기준 직접 넣기: 승무패 ✎ · 언오버/핸디 기준 ✎ → `grpEdit()`(predict.js)가 같은 줄 그 묶음을 입력칸으로. 배당 `p.bet.odds={res,ou,hc}` (`myOdds`·`setMyOdds`, 예전 `hcOdds`도 읽음), 칸 `td[data-oc="f:v"]`.
 - 캡처 자동 적용: `slipLines()`(home.js)가 기준 + 픽(승·무·패·무승부·원정승 / 오버·언더 / 핸승·핸무·핸패, 선택지가 하나만 보일 때) + 배당(소수 둘째 자리, 3개면 승무패 순서) 읽기 → `applySlip()`이 담을 때 적용(경기 뒤에도). 기준 못 읽으면 `gradeBets`가 ESPN 기준으로 채점.
-- 카라바오컵(`carabao`, ESPN `eng.league_cup`, comp "English Carabao Cup", 로고 41): FA컵과 같은 컵 설정(`cup:true`, 대진표 `BR_KIND` cup). 하부리그 팀 한국어 이름 30개 names.js에 추가.
+- EFL컵(카라바오컵, `carabao`, 배지 EFLC, ESPN `eng.league_cup`, comp "English Carabao Cup", 로고 41): FA컵과 같은 컵 설정(`cup:true`, 대진표 `BR_KIND` cup). 하부리그 팀 한국어 이름 30개 names.js에 추가.
+- UEFA 컨퍼런스리그(`uecl`, ESPN `uefa.europa.conf`, comp "UEFA Conference League", 로고 20296): 유로파와 같은 설정(리그 페이즈 `roundOf` phase, 대진표 `BR_KIND` uefa). 표기는 "컨퍼런스리그"로 통일. 참가 소규모 클럽 한국어 이름 names.js에 추가.

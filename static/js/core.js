@@ -286,7 +286,7 @@ function roundOf(m, lg = S.lg){
   const Lg = LEAGUES[lg];
   if (!Lg || Lg.sport !== "soccer" || !m.home || !m.away) return "";
   const d = D(lg), start = d.start ? d.start.slice(0, 10) : "0000";
-  const phase = lg === "ucl" || lg === "uel";
+  const phase = lg === "ucl" || lg === "uel" || lg === "uecl";
   const count = id => {
     const t = d.teamRes[id]; if (!t) return null;
     const seen = new Set(); let n = 0;

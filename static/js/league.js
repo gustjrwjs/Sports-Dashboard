@@ -202,7 +202,7 @@ function renderStandings(){
 
 // ================================================================ 토너먼트 대진표
 // kind별: 받아올 달, 라운드 구분, 라운드 이름
-const BR_KIND = {facup:"cup", carabao:"cup", dfbpokal:"cup", copadelrey:"cup", coppaitalia:"cup", ucl:"uefa", uel:"uefa", unl:"unl", cnl:"cnl", nba:"nba", mlb:"mlb", mls:"mls", champ:"promo", laliga2:"promo"};
+const BR_KIND = {facup:"cup", carabao:"cup", dfbpokal:"cup", copadelrey:"cup", coppaitalia:"cup", ucl:"uefa", uel:"uefa", uecl:"uefa", unl:"unl", cnl:"cnl", nba:"nba", mlb:"mlb", mls:"mls", champ:"promo", laliga2:"promo"};
 const BR_ROUNDS = {
   uefa:[["round-of-16", "16강"], ["quarterfinals", "8강"], ["semifinals", "4강"], ["final", "결승"]],
   unl:[["quarterfinals", "8강"], ["semifinals", "4강"], ["final", "결승"]],
