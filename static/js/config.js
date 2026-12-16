@@ -32,6 +32,7 @@ const LEAGUES = {
   mlb: {name:"MLB", short:"MLB", mark:"MLB", color:"#0b3d91", sport:"baseball", slug:"mlb", sched:"week", scope:"league", wide:true, standingsQuery:"?level=3",
         logo:"https://a.espncdn.com/i/teamlogos/leagues/500/mlb.png", logoDark:"https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500-dark/mlb.png&w=500&h=500&transparent=true"},
   facup: {name:"잉글랜드 FA컵", short:"FA컵", mark:"FA", color:"#a00d1f", sport:"soccer", slug:"eng.fa", sched:"months", months:CUP_MONTHS, scope:"all", nostand:true, cup:true, comp:"English FA Cup", ...ESPN_LG(40)},
+  carabao: {name:"카라바오컵 (잉글랜드 리그컵)", short:"카라바오컵", mark:"EFL", color:"#00a650", sport:"soccer", slug:"eng.league_cup", sched:"months", months:CUP_MONTHS, scope:"all", nostand:true, cup:true, comp:"English Carabao Cup", ...ESPN_LG(41)},
   dfbpokal: {name:"DFB 포칼 (독일 FA컵)", short:"DFB 포칼", mark:"DFB", color:"#1a1a1a", sport:"soccer", slug:"ger.dfb_pokal", sched:"months", months:CUP_MONTHS, scope:"all", nostand:true, cup:true, comp:"German Cup", ...ESPN_LG(2061)},
   copadelrey: {name:"코파 델 레이 (스페인 FA컵)", short:"코파 델 레이", mark:"CDR", color:"#b91c1c", sport:"soccer", slug:"esp.copa_del_rey", sched:"months", months:CUP_MONTHS, scope:"all", nostand:true, cup:true, comp:"Spanish Copa del Rey", ...ESPN_LG(80)},
   coppaitalia: {name:"코파 이탈리아 (이탈리아 FA컵)", short:"코파 이탈리아", mark:"CI", color:"#15803d", sport:"soccer", slug:"ita.coppa_italia", sched:"months", months:CUP_MONTHS, scope:"all", nostand:true, cup:true, comp:"Coppa Italia", ...ESPN_LG(2192)},
@@ -42,7 +43,7 @@ const LEAGUES = {
 };
 // 리그 선택 메뉴: 종목별로 묶음
 const SPORT_GROUPS = [
-  {label:"⚽ 축구", keys:["epl", "laliga", "seriea", "bundesliga", "ucl", "uel", "acl", "unl", "cnl", "intfr", "ligue1", "mls", "j1", "por", "bel", "tur", "champ", "laliga2", "facup", "dfbpokal", "copadelrey", "coppaitalia", "kleague1", "kleague2"]},
+  {label:"⚽ 축구", keys:["epl", "laliga", "seriea", "bundesliga", "ucl", "uel", "acl", "unl", "cnl", "intfr", "ligue1", "mls", "j1", "por", "bel", "tur", "champ", "laliga2", "facup", "carabao", "dfbpokal", "copadelrey", "coppaitalia", "kleague1", "kleague2"]},
   {label:"🏀 농구", keys:["nba"]},
   {label:"⚾ 야구", keys:["mlb", "npb", "kbo"]},
 ];
