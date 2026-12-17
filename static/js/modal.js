@@ -492,6 +492,9 @@ async function openMatch(id){
     const inComp = e => !compOnly() || e.competition === L().comp;  // 챔스면 챔스 경기만 (소유자 요청)
     const before = (t, tid) => t.past.filter(e => e.id !== m.id && e.date < m.date && inComp(e)).map(e => resultFor(e, tid)).filter(Boolean);
     const h5 = before(h, m.home.id).slice(0, 5), a5 = before(a, m.away.id).slice(0, 5), hs = stats(h5), as = stats(a5);
+    // 모든 대회 포함 최근 5경기 (대회만 볼 때 아래에 따로 보여줌)
+    const beforeAll = (t, tid) => t.past.filter(e => e.id !== m.id && e.date < m.date).map(e => resultFor(e, tid)).filter(Boolean);
+    const h5all = compOnly() ? beforeAll(h, m.home.id).slice(0, 5) : null, a5all = compOnly() ? beforeAll(a, m.away.id).slice(0, 5) : null;
     const h2hMap = new Map();
     for (const e of [...h.past, ...a.past]) {
       const ids = [e.home.id, e.away.id];
@@ -504,8 +507,8 @@ async function openMatch(id){
     const h2h = [...h2hMap.values()].sort((x, y) => y.date.localeCompare(x.date)).map(e => resultFor(e, m.home.id)).filter(Boolean).slice(0, 10);
     const ouLine = Number(pickOdds(sum)?.overUnder);
     const strip = rs => `<span class="form">${rs.slice().reverse().map(r => badge(r.r)).join("")}</span>`;
-    const short = rs => rs.length ? `<ul class="res">${rs.map(r => `<li><span class="d">${dShort(r.ev.date)}</span>
-        <span class="o">${logo(r.op.logo)}<span>${esc(ko(r.op.name))}</span></span>
+    const short = (rs, cp) => rs.length ? `<ul class="res">${rs.map(r => `<li><span class="d">${dShort(r.ev.date)}</span>
+        <span class="o">${logo(r.op.logo)}<span>${esc(ko(r.op.name))}${cp && r.ev.competition ? `<small class="cpt">${esc(compKo(r.ev.competition))}</small>` : ""}</span></span>
         <span class="s">${r.gf} - ${r.ga}${r.pk ? `<small>${r.pk}</small>` : ""}</span>${badge(r.r)}</li>`).join("")}</ul>` : '<div class="card empty">기록 없음</div>';
     const sp = L().sport;
     const ob = oddsBlock(m, pickOdds(sum), false);
@@ -522,9 +525,13 @@ async function openMatch(id){
           ${!isNaN(ouLine) && ouLine && !(sp === "soccer" && ouLine === 2.5) && h5.length && a5.length ? cmpRow(`이번 기준점(${ouLine}) 오버`, h5.filter(r => r.gf + r.ga > ouLine).length, a5.filter(r => r.gf + r.ga > ouLine).length, null, v => v + "/" + 5) : ""}
         </div></div>
       <div class="sec cols">
-        <div><div class="sec-h"><h3>${esc(ko(m.home.name))} 최근 5경기</h3></div>${short(h5)}</div>
-        <div><div class="sec-h"><h3>${esc(ko(m.away.name))} 최근 5경기</h3></div>${short(a5)}</div>
+        <div><div class="sec-h"><h3>${esc(ko(m.home.name))} 최근 ${compOnly() ? esc(L().short) + " " : ""}5경기</h3></div>${short(h5)}</div>
+        <div><div class="sec-h"><h3>${esc(ko(m.away.name))} 최근 ${compOnly() ? esc(L().short) + " " : ""}5경기</h3></div>${short(a5)}</div>
       </div>
+      ${h5all ? `<div class="sec cols">
+        <div><div class="sec-h"><h3>${esc(ko(m.home.name))} 최근 5경기 <small class="muted">모든 대회</small></h3></div>${short(h5all, true)}</div>
+        <div><div class="sec-h"><h3>${esc(ko(m.away.name))} 최근 5경기 <small class="muted">모든 대회</small></h3></div>${short(a5all, true)}</div>
+      </div>` : ""}
       <div class="sec"><div class="sec-h"><h3>🆚 상대 전적</h3><span class="muted sp">최근 ${h2h.length}경기 · 승패는 <b>${esc(ko(m.home.name))}</b> 기준</span></div>
         ${h2h.length ? h2hSummary(h2h, sp, ouLine, m) + h2hList(h2h, m) : '<div class="card empty">찾을 수 있는 맞대결 기록이 없습니다.</div>'}</div>`);
     if (sp === "soccer" && m.state === "pre" && !hasLineup(sum ? parseLineups(sum) : null)) fillPrevLineups(m, h, a);

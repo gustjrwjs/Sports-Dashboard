@@ -1153,3 +1153,5 @@ ul.news small{font-size:11px}
   .tkbar{flex-wrap:wrap}
   .tl-long{display:none}
 }
+ul.res .o .cpt{display:block;font-size:10.5px;color:var(--muted);font-weight:500;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ul.res .o>span{min-width:0}
