@@ -68,7 +68,7 @@ async function openTeam(id, n = 5){
   try {
     const t = await getTeam(id);
     if (lg !== S.lg) return;
-    const all = t.past.map(e => resultFor(e, id)).filter(Boolean);
+    const all = t.past.filter(e => !compOnly() || e.competition === L().comp).map(e => resultFor(e, id)).filter(Boolean);  // 이 대회 경기만
     const rs = all.slice(0, n);
     const start = D().start ? D().start.slice(0, 10) : "0000";
     const season = all.filter(r => dkey(r.ev.date) >= start && (L().scope !== "all" || r.ev.competition === L().comp));
@@ -83,7 +83,7 @@ async function openTeam(id, n = 5){
         ${info.zone ? `<div class="note">현재 순위 기준: ${esc(info.zone)}</div>` : ""}
       </div></div>
       <div id="intel" data-tid="${id}"><div class="loading">주목할 선수·부상자·뉴스를 불러오는 중…</div></div>
-      <div class="sec"><div class="sec-h"><h3>최근 ${n}경기${L().scope === "all" ? " (모든 대회)" : ""}</h3>
+      <div class="sec"><div class="sec-h"><h3>최근 ${n}경기${compOnly() ? ` (${esc(L().short)} 경기만)` : L().scope === "all" ? " (모든 대회)" : ""}</h3>
         <span class="sp chips"><button class="chip ${n === 5 ? "on" : ""}" data-team="${id}" data-n="5">5경기</button><button class="chip ${n === 10 ? "on" : ""}" data-team="${id}" data-n="10">10경기</button></span></div>
         ${kpis(stats(rs), `최근 ${rs.length}경기`)}${resList(rs)}</div>
       <div class="sec"><div class="sec-h"><h3>이번 시즌 ${esc(L().short)}</h3></div>${kpis(stats(season), `${season.length}경기`)}</div>
@@ -489,7 +489,8 @@ async function openMatch(id){
     const occ = OCC[L().sport];
     if (sum) await withTimeout(lookupPlayers(playerNames(sum), occ), 6000);
     if (S.modalMatch !== m.id || S.lg !== lg) return;
-    const before = (t, tid) => t.past.filter(e => e.id !== m.id && e.date < m.date).map(e => resultFor(e, tid)).filter(Boolean);
+    const inComp = e => !compOnly() || e.competition === L().comp;  // 챔스면 챔스 경기만 (소유자 요청)
+    const before = (t, tid) => t.past.filter(e => e.id !== m.id && e.date < m.date && inComp(e)).map(e => resultFor(e, tid)).filter(Boolean);
     const h5 = before(h, m.home.id).slice(0, 5), a5 = before(a, m.away.id).slice(0, 5), hs = stats(h5), as = stats(a5);
     const h2hMap = new Map();
     for (const e of [...h.past, ...a.past]) {
@@ -514,7 +515,7 @@ async function openMatch(id){
     const detail = sp === "soccer" ? goalsLine(m, sum) + ob + `<div class="sec" id="sintel" data-mid="${esc(m.id)}"><div class="loading">주목할 선수·결장 선수를 불러오는 중…</div></div>` + pbp + stx + lineupSection(m, sum ? parseLineups(sum) : null)
                  : ob + lineScore(m, sum) + pbp + stx + `<div class="sec" id="mkey" data-mid="${esc(m.id)}"><div class="sec-h"><h3>⭐ 주목할 선수</h3><span class="muted sp">이번 시즌 기록 · 노란 박스 = 팀 안 비중이 큰 핵심 선수</span></div><div class="loading">선수 기록을 불러오는 중…</div></div>` + (sp === "basketball" ? basketballSection(m, sum) : baseballSection(m, sum));
     openModal(head + hl + detail + adSlot("detail") + `
-      <div class="sec"><div class="sec-h"><h3>두 팀 비교</h3><span class="muted sp">최근 5경기는 이 경기 이전${L().scope === "all" ? ", 모든 대회" : ""} 기준</span></div>
+      <div class="sec"><div class="sec-h"><h3>두 팀 비교</h3><span class="muted sp">최근 5경기는 이 경기 이전${compOnly() ? `, ${esc(L().short)} 경기만` : L().scope === "all" ? ", 모든 대회" : ""} 기준</span></div>
         <div class="cmp">
           <div class="r"><div>${strip(h5)}</div><div class="k">최근 5경기 흐름</div><div>${strip(a5)}</div></div>
           ${compareRows(hi, ai, hs, as, m)}

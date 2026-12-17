@@ -197,7 +197,7 @@ function renderStandings(){
         </table></div>
       </section>`).join("")}</div>
     <div class="legend">${[...zones].map(([l, c]) => `<span><i style="background:${esc(c)}"></i>${esc(l)}</span>`).join("")}
-      <span>최근 5경기: ${L().scope === "all" && L().comp ? L().short + " 경기만, " : ""}왼쪽이 과거 → 오른쪽이 최근 (마우스를 올리면 상세)</span></div>${adSlot("league")}`;
+      <span>최근 5경기: ${compOnly() ? L().short + " 경기만, " : ""}왼쪽이 과거 → 오른쪽이 최근 (마우스를 올리면 상세)</span></div>${adSlot("league")}`;
 }
 
 // ================================================================ 토너먼트 대진표

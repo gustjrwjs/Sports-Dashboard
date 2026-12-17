@@ -272,10 +272,12 @@ function getTeam(id, lg = S.lg){
   if (!d.teamCache[id]) d.teamCache[id] = teamData(lg, id).then(t => { d.teamRes[id] = t; return t; }).catch(e => { delete d.teamCache[id]; throw e; });
   return d.teamCache[id];
 }
+// 최근 경기 흐름을 이 대회 경기만으로 볼지: 리그·챔스·유로파·컨퍼런스 등은 예, 컵대회·친선은 경기 수가 적어 모든 대회
+const compOnly = (Lg = L()) => Lg.scope === "all" && !!Lg.comp && !Lg.cup && Lg.slug !== "fifa.friendly";
 async function loadForms(lg){
   const d = D(lg), ids = d.groups.flatMap(g => g.rows.map(r => r.id)), out = {};
   for (let i = 0; i < ids.length; i += 8)
-    await Promise.all(ids.slice(i, i + 8).map(id => getTeam(id, lg).then(t => { out[id] = (LEAGUES[lg].scope === "all" && LEAGUES[lg].comp ? t.past.filter(e => e.competition === LEAGUES[lg].comp) : t.past).slice(0, 5); }).catch(() => { out[id] = []; })));
+    await Promise.all(ids.slice(i, i + 8).map(id => getTeam(id, lg).then(t => { out[id] = (compOnly(LEAGUES[lg]) ? t.past.filter(e => e.competition === LEAGUES[lg].comp) : t.past).slice(0, 5); }).catch(() => { out[id] = []; })));
   d.forms = out;
   if (S.lg === lg && S.tab === "standings") renderStandings();
   if (S.lg === lg && S.tab === "matches" && LEAGUES[lg].sport === "soccer") renderMatches();  // 라운드 표시 갱신
