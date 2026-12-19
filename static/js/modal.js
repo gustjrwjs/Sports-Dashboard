@@ -23,8 +23,11 @@ function seriesEvents(sum){
     const c = e.competitors || [], H = c.find(x => x.homeAway === "home"), A = c.find(x => x.homeAway === "away");
     if (!H || !A || H.score == null || A.score == null) continue;
     const t = x => ({id:String(x.team?.id), name:x.team?.displayName, logo:x.team?.logo, score:Number(x.score), winner:x.winner});
-    const cn = String(e.competitionName || "").replace(/^\d{4}(-\d{2,4})?\s+/, "");
-    out.push({id:"s" + e.id, date:e.date, home:t(H), away:t(A), status:e.statusType?.name || "", neutral:!!e.neutralSite, competition:COMP[cn] ? cn : ""});
+    const cn = String(e.competitionName || "").replace(/^\d{4}([-\/]\d{2,4})?\s+/, "");  // "2013/14 Spanish Copa del Rey" → "Spanish Copa del Rey"
+    // 대회 이름을 모르면 ESPN 링크의 리그 코드(esp.1 등)로 앱 리그를 찾아 그 대회로
+    let comp = COMP[cn] ? cn : "";
+    if (!comp){ const ab = (e.links || []).map(l => (String(l.href || "").match(/leagueAbbrev=([\w.]+)/) || [])[1]).find(Boolean), lgx = ab && Object.values(LEAGUES).find(x => x.slug === ab); if (lgx && lgx.comp) comp = lgx.comp; }
+    out.push({id:"s" + e.id, date:e.date, home:t(H), away:t(A), status:e.statusType?.name || "", neutral:!!e.neutralSite, competition:comp});
   }
   return out;
 }
@@ -35,7 +38,7 @@ function h2hList(rs, m){
   return `<ul class="h2hl">${rs.map(r => { const e = r.ev, ok = e.id && !String(e.id).startsWith("s") && e.home && e.away; if (ok) EVX[S.lg + "|" + e.id] = e;
     const hs = Number(e.home.score), as = Number(e.away.score), hw = hs > as || (hs === as && e.home.winner), aw = as > hs || (hs === as && e.away.winner);
     return `<li${ok ? ` class="go" data-match="${esc(e.id)}" title="눌러서 경기 상세 보기"` : ""}>
-      <span class="d">${dShort(e.date)}</span><span class="c">${esc(compKo(e.competition) || L().short)}</span>
+      <span class="d">${dShort(e.date)}</span><span class="c">${esc(compKo(e.competition) || (String(e.id).startsWith("s") ? "" : L().short))}</span>
       <span class="hm"><span class="${hw ? "w" : ""}">${esc(ko(e.home.name))}</span>${logo(e.home.logo)}<b>${hs} - ${as}</b>${logo(e.away.logo)}<span class="${aw ? "w" : ""}">${esc(ko(e.away.name))}</span>${r.pk ? `<small>${r.pk}</small>` : ""}</span>
       <span class="who" title="${esc(me)} 기준">${badge(r.r)}</span></li>`; }).join("")}</ul>`;
 }
@@ -532,7 +535,7 @@ async function openMatch(id){
         <div><div class="sec-h"><h3>${esc(ko(m.home.name))} 최근 5경기 <small class="muted">모든 대회</small></h3></div>${short(h5all, true)}</div>
         <div><div class="sec-h"><h3>${esc(ko(m.away.name))} 최근 5경기 <small class="muted">모든 대회</small></h3></div>${short(a5all, true)}</div>
       </div>` : ""}
-      <div class="sec"><div class="sec-h"><h3>🆚 상대 전적</h3><span class="muted sp">최근 ${h2h.length}경기 · 승패는 <b>${esc(ko(m.home.name))}</b> 기준</span></div>
+      <div class="sec"><div class="sec-h"><h3>🆚 상대 전적</h3><span class="muted sp">최근 ${h2h.length}경기${h2h.length && (new Date(m.date) - new Date(h2h[0].ev.date)) > 2 * 365 * 864e5 ? ` · <b>마지막 맞대결 ${new Date(h2h[0].ev.date).getFullYear()}년</b>` : ""} · 승패는 <b>${esc(ko(m.home.name))}</b> 기준</span></div>
         ${h2h.length ? h2hSummary(h2h, sp, ouLine, m) + h2hList(h2h, m) : '<div class="card empty">찾을 수 있는 맞대결 기록이 없습니다.</div>'}</div>`);
     if (sp === "soccer" && m.state === "pre" && !hasLineup(sum ? parseLineups(sum) : null)) fillPrevLineups(m, h, a);
     if (sp === "soccer") fillSoccerIntel(lg, m, h, a, sum);

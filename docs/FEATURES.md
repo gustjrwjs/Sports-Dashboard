@@ -119,3 +119,4 @@
 - 캡처 자동 적용: `slipLines()`(home.js)가 기준 + 픽(승·무·패·무승부·원정승 / 오버·언더 / 핸승·핸무·핸패, 선택지가 하나만 보일 때) + 배당(소수 둘째 자리, 3개면 승무패 순서) 읽기 → `applySlip()`이 담을 때 적용(경기 뒤에도). 기준 못 읽으면 `gradeBets`가 ESPN 기준으로 채점.
 - EFL컵(카라바오컵, `carabao`, 배지 EFLC, ESPN `eng.league_cup`, comp "English Carabao Cup", 로고 41): FA컵과 같은 컵 설정(`cup:true`, 대진표 `BR_KIND` cup). 하부리그 팀 한국어 이름 30개 names.js에 추가.
 - UEFA 컨퍼런스리그(`uecl`, ESPN `uefa.europa.conf`, comp "UEFA Conference League", 로고 20296): 유로파와 같은 설정(리그 페이즈 `roundOf` phase, 대진표 `BR_KIND` uefa). 표기는 "컨퍼런스리그"로 통일. 참가 소규모 클럽 한국어 이름 names.js에 추가.
+- 상대 전적(시즌 시리즈 `seriesEvents`): 대회명 "2013/14 Spanish Copa del Rey"처럼 / 시즌 표기도 처리, 모르면 링크의 leagueAbbrev로 앱 리그 찾기, 그래도 모르면 빈칸(엉뚱한 리그명 방지). 2년 넘게 맞대결 없으면 "마지막 맞대결 2013년" 표시.
